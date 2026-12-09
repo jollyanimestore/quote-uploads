@@ -1,0 +1,32 @@
+name: Fetch merch images
+
+on:
+  push:
+    branches: [merch-images]
+    paths: [merch-images/urls.txt, .github/workflows/fetch-merch-images.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download images listed in merch-images/urls.txt
+        run: |
+          cd merch-images
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            [ -s "$name" ] && continue
+            curl -fsSL --retry 3 -A "Mozilla/5.0" -e "https://www.aliexpress.com/" -o "$name" "$url" || echo "FAILED $name"
+          done < urls.txt
+          ls -la
+      - name: Commit images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add merch-images
+          git diff --cached --quiet || git commit -m "Add merch product images"
+          git push
